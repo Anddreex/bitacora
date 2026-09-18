@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitácora de Escáneres — Soporte & Mantenimiento</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- MSAL.js para Autenticación Corporativa Azure AD / Microsoft 365 -->
+  <script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
+</head>
+<body>
+  <div class="widget-container">
+    <!-- ═════ HEADER ═════ -->
+    <div class="header">
+      <div class="header-left">
+        <h1>🌿 Bitácora de Escáneres</h1>
+        <div class="nav-tabs">
+          <button class="nav-tab active" data-page="soporte" onclick="showPage('soporte')">🛠️ Soporte</button>
+          <button class="nav-tab" data-page="mantenimientos" onclick="showPage('mantenimientos')">🔧 Mantenimientos</button>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="header-actions" id="header-actions-soporte">
+          <button class="btn-reset" onclick="resetData()" title="Volver a datos originales">🔄 Resetear</button>
+          <button class="btn-import" onclick="document.getElementById('import-file').click()" title="Cargar JSON">📤 Importar JSON</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+          <button class="btn-export" onclick="exportData()">📥 Exportar JSON</button>
+          <button class="btn-add" onclick="openModal()">➕ Nuevo soporte</button>
+        </div>
+        <div class="header-actions" id="header-actions-mantenimientos" style="display:none;">
+          <button class="btn-export" onclick="exportMaintData()">📥 Exportar mantenimientos</button>
+          <button class="btn-import" onclick="document.getElementById('import-maint-file').click()" title="Cargar JSON mantenimientos">📤 Importar mantenimientos</button>
+          <input type="file" id="import-maint-file" accept=".json" style="display:none" onchange="importMaintData(event)">
+          <button class="btn-add" onclick="openMaintModal()">➕ Nuevo mantenimiento</button>
+        </div>
+        <!-- AUTENTICACIÓN MICROSOFT AZURE AD / SHAREPOINT -->
+        <div class="auth-box" id="auth-container">
+          <button type="button" class="btn-sync-sp" id="btn-sync-sp" style="display:none;" onclick="syncDataToSharePoint(false)" title="Hacer clic para respaldar inmediatamente en SharePoint">
+            <span class="sync-icon">☁️</span>
+            <span id="sp-sync-text">Sincronizado</span>
+          </button>
+          <button type="button" class="btn-ms-login" id="btn-ms-login" onclick="signIn()" title="Iniciar sesión con cuenta corporativa Agroweb SAS">
+            <svg width="16" height="16" viewBox="0 0 21 21">
+              <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+              <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+              <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+              <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+            </svg>
+            <span>Conectar SharePoint</span>
+          </button>
+          <div class="user-profile-pill" id="user-profile-pill" style="display:none;">
+            <div class="user-avatar" id="user-avatar">US</div>
+            <div class="user-info">
+              <div class="user-name" id="user-display-name">Usuario</div>
+              <div class="user-status"><span class="status-dot"></span> GESTIONDELCAMBIO</div>
+            </div>
+            <button type="button" class="btn-logout" onclick="signOut()" title="Cerrar sesión de Microsoft">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PÁGINA: SOPORTE
+         ════════════════════════════════════════ -->
+    <div class="page active" id="page-soporte">
+      <div class="main-layout">
+        <div class="sidebar">
+          <div class="scanner-card active" data-scanner="all" onclick="filterScanner('all')">
+            <div style="width:100%;height:140px;background:var(--marron-10);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#653512" stroke-width="1.5">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+                <path d="M6 8h12M6 11h12M6 14h8"/>
+              </svg>
+            </div>
+            <h3>Todos los escáneres</h3>
+            <div class="specs">
+              <span id="spec-total">📊 17 soportes</span>
+              <span>🏢 4 empresas</span>
+              <span id="spec-colabs">👥 17 colaboradores</span>
+            </div>
+            <span class="count-badge">Ver todo</span>
+          </div>
+
+          <div class="scanner-card" data-scanner="ds730n" onclick="filterScanner('ds730n')">
+            <img src="https://mediaserver.goepson.com/adaptivemedia/rendition?id=56219e39603204f7bea8c996704fcd44ecbbd347&vid=56219e39603204f7bea8c996704fcd44ecbbd347&prid=1200Wx1200H&clid=SAPDAM&prclid=banner&assetDescr=DS-730N_S02_headon-multiplepaper_ScanWay_690x460" alt="Epson DS-730N" />
+            <h3>Epson DS-730N</h3>
+            <div class="specs">
+              <span>AAD: 774.541</span>
+              <span>Una cara: 13.240</span>
+              <span>Doble cara: 761.301</span>
+              <span>Ciclo: 11.678 / 200.000</span>
+            </div>
+            <span class="count-badge" id="badge-ds730n">12 soportes</span>
+          </div>
+
+          <div class="scanner-card" data-scanner="ds790wn" onclick="filterScanner('ds790wn')">
+            <img src="https://kimi-web-img.kimi.ai/img/jpe-aws-s3-052.s3.ap-northeast-1.amazonaws.com/a8893cf2c938b89cc10edd5ab9f59a594c05c884" alt="Epson DS-790WN" />
+            <h3>Epson DS-790WN</h3>
+            <div class="specs">
+              <span>AAD: 29.616</span>
+              <span>Una cara: 197</span>
+              <span>Doble cara: 29.422</span>
+              <span>Ciclo: 29.619 / 200.000</span>
+            </div>
+            <span class="count-badge" id="badge-ds790wn">5 soportes</span>
+          </div>
+
+          <div class="scanner-card" data-scanner="ds530" onclick="filterScanner('ds530')">
+            <img src="https://kimi-web-img.kimi.ai/img/mediaserver.goepson.com/f7b89b289a0884ccd6dd2a945c69255e0b190d3c" alt="Epson DS-530" />
+            <h3>Epson DS-530</h3>
+            <div class="specs">
+              <span>Velocidad: 35 ppm / 70 ipm</span>
+              <span>ADF: 50 hojas</span>
+              <span>Ciclo diario: 4.000</span>
+              <span>Resolución: 600 dpi</span>
+            </div>
+            <span class="count-badge" id="badge-ds530">0 soportes</span>
+          </div>
+
+          <div class="scanner-card" data-scanner="ds770ii" onclick="filterScanner('ds770ii')">
+            <img src="https://kimi-web-img.kimi.ai/img/mediaserver.goepson.com/f54d56de7df0f18a865f79ab03a395d6610cf6e5" alt="Epson DS-770 II" />
+            <h3>Epson DS-770 II</h3>
+            <div class="specs">
+              <span>Velocidad: 45 ppm / 90 ipm</span>
+              <span>ADF: 100 hojas</span>
+              <span>Ciclo diario: 7.000</span>
+              <span>Resolución: 600 dpi</span>
+            </div>
+            <span class="count-badge" id="badge-ds770ii">0 soportes</span>
+          </div>
+        </div>
+
+        <div class="content-area">
+          <div class="stats-bar">
+            <div class="stat-item">
+              <span class="stat-value" id="stat-total">17</span>
+              <span class="stat-label">Total soportes</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-scanner">4</span>
+              <span class="stat-label">Modelos</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="stat-companies">4</span>
+              <span class="stat-label">Empresas</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" style="color:var(--verde-palma);">100%</span>
+              <span class="stat-label">Completados</span>
+            </div>
+          </div>
+
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all" onclick="filterCards('all')">Todos</button>
+            <button class="filter-btn" data-filter="ds730n" onclick="filterCards('ds730n')">DS-730N</button>
+            <button class="filter-btn" data-filter="ds790wn" onclick="filterCards('ds790wn')">DS-790WN</button>
+            <button class="filter-btn" data-filter="ds530" onclick="filterCards('ds530')">DS-530</button>
+            <button class="filter-btn" data-filter="ds770ii" onclick="filterCards('ds770ii')">DS-770 II</button>
+            <button class="filter-btn" data-filter="AGROPECUARIA SANTAMARIA S.A." onclick="filterCards('AGROPECUARIA SANTAMARIA S.A.')">Agropecuaria</button>
+            <button class="filter-btn" data-filter="ACEITES CIMARRONES" onclick="filterCards('ACEITES CIMARRONES')">Aceites Cimarrones</button>
+          </div>
+
+          <div class="cards-grid" id="cards-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         PÁGINA: MANTENIMIENTOS
+         ════════════════════════════════════════ -->
+    <div class="page" id="page-mantenimientos">
+      <div class="main-layout">
+        <div class="sidebar">
+          <div class="scanner-card active" data-maint-scanner="all" onclick="filterMaintScanner('all')">
+            <div style="width:100%;height:140px;background:var(--marron-10);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#653512" stroke-width="1.5">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+              </svg>
+            </div>
+            <h3>Todos los mantenimientos</h3>
+            <div class="specs">
+              <span id="maint-spec-total">📊 0 registros</span>
+              <span>🔧 Historial completo</span>
+            </div>
+            <span class="count-badge">Ver todo</span>
+          </div>
+
+          <div class="scanner-card" data-maint-scanner="ds730n" onclick="filterMaintScanner('ds730n')">
+            <img src="https://mediaserver.goepson.com/adaptivemedia/rendition?id=56219e39603204f7bea8c996704fcd44ecbbd347&vid=56219e39603204f7bea8c996704fcd44ecbbd347&prid=1200Wx1200H&clid=SAPDAM&prclid=banner&assetDescr=DS-730N_S02_headon-multiplepaper_ScanWay_690x460" alt="Epson DS-730N" />
+            <h3>Epson DS-730N</h3>
+            <div class="specs">
+              <span>Mantenimientos registrados:</span>
+              <span id="maint-count-ds730n">0</span>
+            </div>
+            <span class="count-badge" id="maint-badge-ds730n">0 registros</span>
+          </div>
+
+          <div class="scanner-card" data-maint-scanner="ds790wn" onclick="filterMaintScanner('ds790wn')">
+            <img src="https://kimi-web-img.kimi.ai/img/jpe-aws-s3-052.s3.ap-northeast-1.amazonaws.com/a8893cf2c938b89cc10edd5ab9f59a594c05c884" alt="Epson DS-790WN" />
+            <h3>Epson DS-790WN</h3>
+            <div class="specs">
+              <span>Mantenimientos registrados:</span>
+              <span id="maint-count-ds790wn">0</span>
+            </div>
+            <span class="count-badge" id="maint-badge-ds790wn">0 registros</span>
+          </div>
+
+          <div class="scanner-card" data-maint-scanner="ds530" onclick="filterMaintScanner('ds530')">
+            <img src="https://kimi-web-img.kimi.ai/img/mediaserver.goepson.com/f7b89b289a0884ccd6dd2a945c69255e0b190d3c" alt="Epson DS-530" />
+            <h3>Epson DS-530</h3>
+            <div class="specs">
+              <span>Mantenimientos registrados:</span>
+              <span id="maint-count-ds530">0</span>
+            </div>
+            <span class="count-badge" id="maint-badge-ds530">0 registros</span>
+          </div>
+
+          <div class="scanner-card" data-maint-scanner="ds770ii" onclick="filterMaintScanner('ds770ii')">
+            <img src="https://kimi-web-img.kimi.ai/img/mediaserver.goepson.com/f54d56de7df0f18a865f79ab03a395d6610cf6e5" alt="Epson DS-770 II" />
+            <h3>Epson DS-770 II</h3>
+            <div class="specs">
+              <span>Mantenimientos registrados:</span>
+              <span id="maint-count-ds770ii">0</span>
+            </div>
+            <span class="count-badge" id="maint-badge-ds770ii">0 registros</span>
+          </div>
+        </div>
+
+        <div class="content-area" id="mantenimientos-content">
+          <div class="maint-empty">
+            <h3>🔧 Selecciona un escáner</h3>
+            <p>Elige un modelo en la barra lateral para ver su historial de mantenimiento.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════ MODAL: NUEVO SOPORTE ═════ -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>➕ Nuevo Soporte</h2>
+      <div class="form-group">
+        <label>Nombre del colaborador</label>
+        <input type="text" id="new-nombre" placeholder="Ej: PEREZ GARCIA JUAN CARLOS">
+      </div>
+      <div class="form-group">
+        <label>Escáner</label>
+        <select id="new-escaner">
+          <option value="Epson ds-730N">Epson DS-730N</option>
+          <option value="Epson ds-790wn">Epson DS-790WN</option>
+          <option value="Epson ds-530">Epson DS-530</option>
+          <option value="Epson ds-770ii">Epson DS-770 II</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Empresa</label>
+        <input type="text" id="new-empresa" placeholder="Ej: AGROPECUARIA SANTAMARIA S.A.">
+      </div>
+      <div class="form-group">
+        <label>Cargo</label>
+        <input type="text" id="new-cargo" placeholder="Ej: Analista de sistemas">
+      </div>
+      <div class="form-group">
+        <label>Actividades (con fecha)</label>
+        <div id="new-activities">
+          <div class="activity-input-row">
+            <input type="date" class="activity-date" value="">
+            <input type="text" placeholder="Descripción de la actividad" class="activity-input">
+            <button class="btn-remove-activity" onclick="removeActivityRow(this)">×</button>
+          </div>
+        </div>
+        <button class="btn-add-activity" onclick="addActivityInput('new-activities')" style="width:100%;margin-top:4px;">+ Agregar actividad</button>
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="new-estado">
+          <option value="Completado">Completado</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En progreso">En progreso</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" onclick="saveNewSupport()">💾 Guardar</button>
+        <button class="btn-cancel" onclick="closeModal()">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════ MODAL: NUEVO MANTENIMIENTO ═════ -->
+  <div class="modal-overlay" id="modal-maint-overlay" onclick="closeMaintModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>🔧 Nuevo Mantenimiento</h2>
+      <div class="form-group">
+        <label>Escáner</label>
+        <select id="maint-scanner">
+          <option value="ds730n">Epson DS-730N</option>
+          <option value="ds790wn">Epson DS-790WN</option>
+          <option value="ds530">Epson DS-530</option>
+          <option value="ds770ii">Epson DS-770 II</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="maint-fecha" value="">
+      </div>
+      <div class="form-group">
+        <label>Técnico</label>
+        <input type="text" id="maint-tecnico" placeholder="Nombre del técnico">
+      </div>
+      <div class="form-group">
+        <label>Tipo de mantenimiento</label>
+        <select id="maint-tipo">
+          <option value="preventivo">Preventivo</option>
+          <option value="correctivo">Correctivo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descripción / Observaciones</label>
+        <textarea id="maint-descripcion" placeholder="Describe el trabajo realizado, piezas cambiadas, hallazgos, etc."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Imágenes del mantenimiento (SharePoint)</label>
+        <div id="modal-sp-notice" class="modal-sp-notice disconnected">
+          <!-- Dinámico según estado de sesión -->
+        </div>
+        <div class="image-upload-area" onclick="document.getElementById('maint-images-input').click()">
+          <div style="font-size:28px;margin-bottom:6px;">☁️📷</div>
+          <div style="font-size:13px;font-weight:600;color:var(--marron);">Haz clic para seleccionar imágenes</div>
+          <div style="font-size:11px;color:#a08060;margin-top:4px;">Se guardarán en SharePoint (biblioteca GESTIONDELCAMBIO)</div>
+          <input type="file" id="maint-images-input" accept="image/*" multiple onchange="handleMaintImages(event)">
+        </div>
+        <div class="preview-grid" id="maint-preview-grid"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" id="btn-save-maint" onclick="saveNewMaintenance()">💾 Guardar mantenimiento</button>
+        <button class="btn-cancel" onclick="closeMaintModal()">❌ Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════ LIGHTBOX ═════ -->
+  <div class="lightbox-overlay" id="lightbox" onclick="closeLightbox(event)">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <div class="lightbox-container" onclick="event.stopPropagation()">
+      <img src="" alt="" id="lightbox-img">
+      <div class="lightbox-footer" id="lightbox-footer">
+        <a href="#" id="lightbox-sp-link" target="_blank" rel="noopener noreferrer" class="btn-lightbox-sp" style="display:none;">☁️ Abrir archivo en SharePoint</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Scripts Modulares -->
+  <script src="js/config.js"></script>
+  <script src="js/defaultData.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sharepoint.js"></script>
+  <script src="js/soporte.js"></script>
+  <script src="js/mantenimientos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
